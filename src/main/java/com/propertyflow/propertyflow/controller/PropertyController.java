@@ -1,6 +1,7 @@
 package com.propertyflow.propertyflow.controller;
 
 import com.propertyflow.propertyflow.dto.PropertyForm;
+import com.propertyflow.propertyflow.exception.PropertyUnavailableException;
 import com.propertyflow.propertyflow.exception.ResourceNotFoundException;
 import com.propertyflow.propertyflow.model.AreaUnit;
 import com.propertyflow.propertyflow.model.CommercialProperty;
@@ -16,8 +17,10 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
 
@@ -65,6 +68,36 @@ public class PropertyController {
             addFormOptions(model);
             return "property-form";
         }
+    }
+
+    @PostMapping("/{id}/reserve")
+    public String reserve(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        return changeStatus(redirectAttributes, () -> propertyService.reserve(id), "Property reserved");
+    }
+
+    @PostMapping("/{id}/release")
+    public String release(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        return changeStatus(redirectAttributes, () -> propertyService.release(id), "Property released");
+    }
+
+    @PostMapping("/{id}/sold")
+    public String sold(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        return changeStatus(redirectAttributes, () -> propertyService.markSold(id), "Property marked as sold");
+    }
+
+    @PostMapping("/{id}/archive")
+    public String archive(@PathVariable Long id, RedirectAttributes redirectAttributes) {
+        return changeStatus(redirectAttributes, () -> propertyService.archive(id), "Property archived");
+    }
+
+    private String changeStatus(RedirectAttributes redirectAttributes, Runnable action, String successMessage) {
+        try {
+            action.run();
+            redirectAttributes.addFlashAttribute("message", successMessage);
+        } catch (PropertyUnavailableException | ResourceNotFoundException e) {
+            redirectAttributes.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/properties";
     }
 
     private void addFormOptions(Model model) {

@@ -2,6 +2,8 @@ package com.propertyflow.propertyflow.service;
 
 import com.propertyflow.propertyflow.exception.ResourceNotFoundException;
 import com.propertyflow.propertyflow.model.Property;
+import com.propertyflow.propertyflow.model.PropertyStatus;
+import com.propertyflow.propertyflow.model.PropertyType;
 import com.propertyflow.propertyflow.model.User;
 import com.propertyflow.propertyflow.repository.PropertyRepository;
 import org.springframework.stereotype.Service;
@@ -28,6 +30,19 @@ public class PropertyService {
     @Transactional(readOnly = true)
     public List<Property> findAll() {
         return propertyRepository.findAllByOrderByCreatedAtDesc();
+    }
+
+    @Transactional(readOnly = true)
+    public List<Property> search(String keyword, PropertyType type, PropertyStatus status,
+                                 Long minPrice, Long maxPrice) {
+        String q = keyword == null ? "" : keyword.trim().toLowerCase();
+        return propertyRepository.findAllByOrderByCreatedAtDesc().stream()
+                .filter(p -> q.isEmpty() || contains(p.getTitle(), q) || contains(p.getCity(), q) || contains(p.getSector(), q))
+                .filter(p -> type == null || p.getType() == type)
+                .filter(p -> status == null ? p.getStatus() != PropertyStatus.ARCHIVED : p.getStatus() == status)
+                .filter(p -> minPrice == null || p.getPrice() >= minPrice)
+                .filter(p -> maxPrice == null || p.getPrice() <= maxPrice)
+                .toList();
     }
 
     @Transactional(readOnly = true)
@@ -83,5 +98,9 @@ public class PropertyService {
         Property property = findById(id);
         property.archive();
         return propertyRepository.save(property);
+    }
+
+    private boolean contains(String value, String query) {
+        return value != null && value.toLowerCase().contains(query);
     }
 }

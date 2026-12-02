@@ -7,6 +7,7 @@ import com.propertyflow.propertyflow.model.AreaUnit;
 import com.propertyflow.propertyflow.model.CommercialProperty;
 import com.propertyflow.propertyflow.model.Plot;
 import com.propertyflow.propertyflow.model.Property;
+import com.propertyflow.propertyflow.model.PropertyStatus;
 import com.propertyflow.propertyflow.model.PropertyType;
 import com.propertyflow.propertyflow.model.ResidentialProperty;
 import com.propertyflow.propertyflow.model.User;
@@ -20,6 +21,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
@@ -41,8 +43,20 @@ public class PropertyController {
     }
 
     @GetMapping
-    public String list(Model model) {
-        model.addAttribute("properties", propertyService.findAll());
+    public String list(@RequestParam(required = false) String q,
+                       @RequestParam(required = false) PropertyType type,
+                       @RequestParam(required = false) PropertyStatus status,
+                       @RequestParam(required = false) Long minPrice,
+                       @RequestParam(required = false) Long maxPrice,
+                       Model model) {
+        model.addAttribute("properties", propertyService.search(q, type, status, minPrice, maxPrice));
+        model.addAttribute("types", PropertyType.values());
+        model.addAttribute("statuses", PropertyStatus.values());
+        model.addAttribute("q", q);
+        model.addAttribute("selectedType", type);
+        model.addAttribute("selectedStatus", status);
+        model.addAttribute("minPrice", minPrice);
+        model.addAttribute("maxPrice", maxPrice);
         return "properties";
     }
 

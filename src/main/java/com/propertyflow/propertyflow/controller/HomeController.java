@@ -1,10 +1,9 @@
 package com.propertyflow.propertyflow.controller;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
-
-import java.security.Principal;
 
 @Controller
 public class HomeController {
@@ -15,8 +14,11 @@ public class HomeController {
     }
 
     @GetMapping("/dashboard")
-    public String dashboard(Principal principal, Model model) {
-        model.addAttribute("email", principal.getName());
+    public String dashboard(Authentication authentication, Model model) {
+        boolean admin = authentication.getAuthorities().stream()
+                .anyMatch(a -> a.getAuthority().equals("ROLE_ADMIN"));
+        model.addAttribute("email", authentication.getName());
+        model.addAttribute("admin", admin);
         return "dashboard";
     }
 }

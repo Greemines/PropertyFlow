@@ -9,10 +9,13 @@
 <body class="bg-light">
 <nav class="navbar navbar-dark bg-dark px-3">
     <span class="navbar-brand">PropertyFlow</span>
-    <form th:action="@{/logout}" method="post" class="d-flex align-items-center gap-3">
+    <div class="d-flex align-items-center gap-3">
+        <a class="btn btn-outline-warning btn-sm" th:if="${admin}" th:href="@{/admin/users}">Manage agents</a>
         <span class="text-white" th:text="${email}"></span>
-        <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
-    </form>
+        <form th:action="@{/logout}" method="post" class="m-0">
+            <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+        </form>
+    </div>
 </nav>
 <div class="container mt-4">
     <h4>Dashboard</h4>

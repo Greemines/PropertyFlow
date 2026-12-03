@@ -284,8 +284,20 @@ body {
 .form-select {
     border-radius: 10px;
     border: 1px solid var(--pf-border);
-    padding: .65rem .85rem;
+    padding-top: .65rem;
+    padding-bottom: .65rem;
+    padding-left: .85rem;
     background-color: #fff;
+}
+
+.form-control {
+    padding-right: .85rem;
+}
+
+.form-select {
+    padding-right: 2.6rem;
+    background-position: right .9rem center;
+    background-size: 14px 10px;
 }
 
 .form-control:focus,

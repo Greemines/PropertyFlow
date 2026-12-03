@@ -1,16 +1,14 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Record Deal - PropertyFlow</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
-</head>
-<body class="bg-light">
-<div class="container py-4" style="max-width: 720px;">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="mb-0">Record Deal</h3>
-        <a th:href="@{/deals}" class="btn btn-outline-secondary btn-sm">Back to deals</a>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Record deal', 'deals', ~{::section})}">
+<body>
+<section>
+    <div class="pf-page-head">
+        <div>
+            <h1>Record deal</h1>
+            <p>Reserve a property for a buyer. Commission is calculated automatically.</p>
+        </div>
+        <a th:href="@{/deals}" class="btn btn-soft"><i class="bi bi-arrow-left me-1"></i> Back to deals</a>
     </div>
 
     <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
@@ -18,8 +16,8 @@
         No available properties to record a deal on.
     </div>
 
-    <form th:action="@{/deals/new}" th:object="${form}" method="post" class="card card-body shadow-sm">
-        <div class="row g-3">
+    <form th:action="@{/deals/new}" th:object="${form}" method="post" class="card card-body p-4" style="max-width: 760px;">
+        <div class="row g-4">
             <div class="col-12">
                 <label class="form-label" for="propertyId">Property</label>
                 <select class="form-select" id="propertyId" name="propertyId">
@@ -42,11 +40,12 @@
                 <label class="form-label" for="salePrice">Sale price (PKR)</label>
                 <input type="number" class="form-control" id="salePrice" th:field="*{salePrice}">
             </div>
-            <div class="col-12">
-                <button type="submit" class="btn btn-primary">Save deal</button>
+            <div class="col-12 d-flex gap-2">
+                <button type="submit" class="btn btn-gold"><i class="bi bi-check2 me-1"></i> Save deal</button>
+                <a th:href="@{/deals}" class="btn btn-soft">Cancel</a>
             </div>
         </div>
     </form>
-</div>
+</section>
 </body>
 </html>

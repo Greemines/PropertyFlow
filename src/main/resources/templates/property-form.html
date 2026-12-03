@@ -244,7 +244,7 @@
         var map = L.map('map').setView([33.6844, 73.0479], 11);
         L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '&copy; OpenStreetMap contributors'
+            attribution: 'OpenStreetMap contributors'
         }).addTo(map);
 
         var marker = null;
@@ -277,28 +277,26 @@
 
         function goTo(place) {
             var box = place.boundingbox;
-            var south = parseFloat(box[0]);
-            var north = parseFloat(box[1]);
-            var west = parseFloat(box[2]);
-            var east = parseFloat(box[3]);
-            map.fitBounds([[south, west], [north, east]], { maxZoom: 16 });
+            var southWest = L.latLng(parseFloat(box[0]), parseFloat(box[2]));
+            var northEast = L.latLng(parseFloat(box[1]), parseFloat(box[3]));
+            map.fitBounds(L.latLngBounds(southWest, northEast), { maxZoom: 16 });
         }
 
         function showResults(places) {
             resultsList.innerHTML = '';
-            if (places.length < 2) {
-                resultsList.hidden = true;
-                return;
-            }
-            places.forEach(function (place) {
-                var item = document.createElement('li');
-                item.textContent = place.display_name;
-                item.addEventListener('click', function () {
-                    goTo(place);
+            if (places.length > 1) {
+                places.forEach(function (place) {
+                    var item = document.createElement('li');
+                    item.textContent = place.display_name;
+                    item.addEventListener('click', function () {
+                        goTo(place);
+                    });
+                    resultsList.appendChild(item);
                 });
-                resultsList.appendChild(item);
-            });
-            resultsList.hidden = false;
+                resultsList.hidden = false;
+            } else {
+                resultsList.hidden = true;
+            }
         }
 
         function searchPlace() {
@@ -310,17 +308,24 @@
             messageBox.textContent = 'Searching...';
             resultsList.hidden = true;
 
-            var url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&countrycodes=pk'
-                + '&viewbox=72.8,33.85,73.3,33.45&q=' + encodeURIComponent(query);
+            var params = new URLSearchParams({
+                format: 'jsonv2',
+                limit: '5',
+                countrycodes: 'pk',
+                viewbox: '72.8,33.85,73.3,33.45',
+                q: query
+            });
 
-            fetch(url, { headers: { 'Accept': 'application/json' } })
+            fetch('https://nominatim.openstreetmap.org/search?' + params.toString(), {
+                headers: { 'Accept': 'application/json' }
+            })
                 .then(function (response) {
                     return response.json();
                 })
                 .then(function (places) {
                     if (!places.length) {
                         messageBox.className = 'map-message text-danger';
-                        messageBox.textContent = 'Place not found. Try adding the city, e.g. "Saddar Rawalpindi".';
+                        messageBox.textContent = 'Place not found. Try adding the city, e.g. Saddar Rawalpindi.';
                         return;
                     }
                     messageBox.className = 'map-message text-success';

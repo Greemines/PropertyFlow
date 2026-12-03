@@ -213,6 +213,13 @@ body {
     padding: 16px 18px;
     border-color: var(--pf-border);
     vertical-align: middle;
+    white-space: nowrap;
+}
+
+.table tbody td.pf-title-cell,
+.table tbody td .pf-title-cell {
+    white-space: normal;
+    min-width: 200px;
 }
 
 .table-hover tbody tr:hover {
@@ -232,6 +239,7 @@ body {
     border-radius: 10px;
     font-weight: 600;
     padding: .55rem 1rem;
+    white-space: nowrap;
 }
 
 .btn-sm {
@@ -319,6 +327,7 @@ body {
     font-weight: 600;
     letter-spacing: .03em;
     font-size: .7rem;
+    white-space: nowrap;
 }
 
 .pf-status-available,

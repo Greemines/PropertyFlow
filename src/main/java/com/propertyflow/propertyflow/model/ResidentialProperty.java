@@ -30,4 +30,9 @@ public class ResidentialProperty extends Property {
             throw new IllegalArgumentException("Bathrooms cannot be negative");
         }
     }
+
+    @Override
+    public double commissionRate(CommissionRates rates) {
+        return rates.residential();
+    }
 }

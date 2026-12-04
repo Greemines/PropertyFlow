@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Leads', 'leads', ~{::section})}">
+<head>
+    <meta charset="UTF-8">
+    <title>Leads</title>
+</head>
+<body>
+<section>
+    <style>
+        .stage-pill {
+            display: inline-block;
+            border-radius: 999px;
+            padding: .4em .85em;
+            font-size: .72rem;
+            font-weight: 600;
+            letter-spacing: .03em;
+            white-space: nowrap;
+        }
+        .stage-new { background: #e3ecff; color: #1f4fbf; }
+        .stage-contacted { background: #fdf1d6; color: #946200; }
+        .stage-visit_scheduled { background: #efe6ff; color: #5b36b0; }
+        .stage-negotiation { background: #ffe9d6; color: #b25400; }
+        .stage-closed_won { background: #e5f6ec; color: #12794a; }
+        .stage-closed_lost { background: #eceef3; color: #5b6478; }
+        .lead-chips {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+        .lead-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: 12px;
+            background: #fff;
+            border: 1px solid var(--pf-border);
+            color: var(--pf-ink);
+            text-decoration: none;
+            font-size: .88rem;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+        .lead-chip:hover {
+            border-color: var(--pf-gold);
+            color: var(--pf-ink);
+        }
+        .lead-chip.active {
+            background: var(--pf-navy);
+            border-color: var(--pf-navy);
+            color: #fff;
+        }
+        .lead-chip .count {
+            background: rgba(15, 23, 42, .08);
+            border-radius: 999px;
+            padding: 1px 9px;
+            font-weight: 700;
+            font-size: .78rem;
+        }
+        .lead-chip.active .count {
+            background: rgba(255, 255, 255, .2);
+        }
+        .lead-chip.danger .count {
+            background: #fde4e4;
+            color: #b42318;
+        }
+        .lead-move {
+            display: flex;
+            gap: 6px;
+            min-width: 230px;
+        }
+        .lead-date {
+            display: flex;
+            gap: 6px;
+            align-items: center;
+            margin-top: 6px;
+        }
+    </style>
+
+    <div class="pf-page-head">
+        <div>
+            <h1>Leads</h1>
+            <p>Track every client from first contact to a closed deal.</p>
+        </div>
+        <a th:href="@{/leads/new}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>New lead</a>
+    </div>
+
+    <div class="alert alert-success" th:if="${message}" th:text="${message}"></div>
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+    <div class="lead-chips">
+        <a th:href="@{/leads}" class="lead-chip"
+           th:classappend="${selectedStage == null and !overdueOnly} ? 'active'">All</a>
+        <a th:each="s : ${stages}" th:href="@{/leads(stage=${s.name()})}" class="lead-chip"
+           th:classappend="${selectedStage == s} ? 'active'">
+            <span th:text="${s.label}">Stage</span>
+            <span class="count" th:text="${stageCounts.get(s)}">0</span>
+        </a>
+        <a th:href="@{/leads(overdueOnly=true)}" class="lead-chip danger"
+           th:classappend="${overdueOnly} ? 'active'">
+            <i class="bi bi-exclamation-circle"></i> Overdue
+            <span class="count" th:text="${overdueCount}">0</span>
+        </a>
+    </div>
+
+    <div class="card">
+        <div class="pf-empty" th:if="${#lists.isEmpty(leads)}">
+            <i class="bi bi-bullseye"></i>
+            No leads here yet.
+        </div>
+
+        <div class="table-responsive" th:unless="${#lists.isEmpty(leads)}">
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Stage</th>
+                    <th>Follow-up</th>
+                    <th th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}">Agent</th>
+                    <th>Move to</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="lead : ${leads}">
+                    <td>
+                        <div class="pf-title-cell" th:text="${lead.client.fullName}">Client</div>
+                        <div class="pf-sub" th:text="${lead.client.phone}">phone</div>
+                    </td>
+                    <td>
+                        <span class="stage-pill"
+                              th:classappend="'stage-' + ${lead.stage.name().toLowerCase()}"
+                              th:text="${lead.stage.label}">New</span>
+                    </td>
+                    <td>
+                        <div th:if="${lead.followUpDate != null}">
+                            <span th:text="${#temporals.format(lead.followUpDate, 'dd MMM yyyy')}">date</span>
+                            <span class="badge text-bg-danger ms-1" th:if="${lead.overdue}">Overdue</span>
+                            <span class="badge text-bg-warning ms-1" th:if="${lead.dueToday}">Today</span>
+                        </div>
+                        <div class="pf-sub" th:if="${lead.followUpDate == null}">None</div>
+                        <form th:unless="${lead.stage.closed}"
+                              th:action="@{/leads/{id}/reschedule(id=${lead.id})}" method="post" class="lead-date">
+                            <input type="date" name="followUpDate" class="form-control form-control-sm"
+                                   th:value="${lead.followUpDate}">
+                            <button type="submit" class="btn btn-sm btn-soft" title="Save follow-up date">
+                                <i class="bi bi-check2"></i>
+                            </button>
+                        </form>
+                    </td>
+                    <td th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}"
+                        th:text="${lead.client.agent.fullName}">agent</td>
+                    <td>
+                        <form th:unless="${lead.stage.closed}"
+                              th:action="@{/leads/{id}/advance(id=${lead.id})}" method="post" class="lead-move">
+                            <select name="stage" class="form-select form-select-sm">
+                                <option th:each="s : ${stages}"
+                                        th:if="${s != lead.stage}"
+                                        th:value="${s.name()}"
+                                        th:text="${s.label}"
+                                        th:selected="${lead.stage.allowedNext().get(0) == s}"></option>
+                            </select>
+                            <button type="submit" class="btn btn-sm btn-primary">Move</button>
+                        </form>
+                        <span class="pf-sub" th:if="${lead.stage.closed}">Closed</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</body>
+</html>

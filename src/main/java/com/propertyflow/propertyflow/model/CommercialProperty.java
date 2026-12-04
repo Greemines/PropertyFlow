@@ -25,4 +25,9 @@ public class CommercialProperty extends Property {
             throw new IllegalArgumentException("Floors must be at least 1");
         }
     }
+
+    @Override
+    public double commissionRate(CommissionRates rates) {
+        return rates.commercial();
+    }
 }

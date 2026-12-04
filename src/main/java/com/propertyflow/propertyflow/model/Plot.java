@@ -25,4 +25,9 @@ public class Plot extends Property {
             throw new IllegalArgumentException("Plot number is required");
         }
     }
+
+    @Override
+    public double commissionRate(CommissionRates rates) {
+        return rates.plot();
+    }
 }

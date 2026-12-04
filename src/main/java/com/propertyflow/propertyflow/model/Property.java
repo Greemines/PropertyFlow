@@ -79,6 +79,8 @@ public abstract class Property {
 
     public abstract void validate();
 
+    public abstract double commissionRate(CommissionRates rates);
+
     protected void validateBase() {
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("Title is required");

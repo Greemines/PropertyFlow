@@ -25,6 +25,12 @@
         <a th:href="@{/properties}" th:classappend="${active == 'properties'} ? 'active'">
             <i class="bi bi-house-door"></i> Properties
         </a>
+        <a th:href="@{/clients}" th:classappend="${active == 'clients'} ? 'active'">
+            <i class="bi bi-person-lines-fill"></i> Clients
+        </a>
+        <a th:href="@{/leads}" th:classappend="${active == 'leads'} ? 'active'">
+            <i class="bi bi-bullseye"></i> Leads
+        </a>
         <a th:href="@{/deals}" th:classappend="${active == 'deals'} ? 'active'">
             <i class="bi bi-receipt"></i> Deals
         </a>

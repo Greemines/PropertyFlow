@@ -55,6 +55,9 @@
                     <td th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}"
                         th:text="${client.agent.fullName}">agent</td>
                     <td class="text-end">
+                        <a th:href="@{/clients/{id}/matches(id=${client.id})}" class="btn btn-sm btn-soft">
+                            <i class="bi bi-stars me-1"></i>Matches
+                        </a>
                         <a th:href="@{/leads/new(clientId=${client.id})}" class="btn btn-sm btn-primary">
                             <i class="bi bi-bullseye me-1"></i>New lead
                         </a>

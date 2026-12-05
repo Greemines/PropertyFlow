@@ -4,6 +4,7 @@ import com.propertyflow.propertyflow.exception.ResourceNotFoundException;
 import com.propertyflow.propertyflow.exception.VisitConflictException;
 import com.propertyflow.propertyflow.model.Client;
 import com.propertyflow.propertyflow.model.LeadStage;
+import com.propertyflow.propertyflow.model.NotificationType;
 import com.propertyflow.propertyflow.model.Property;
 import com.propertyflow.propertyflow.model.Role;
 import com.propertyflow.propertyflow.model.User;
@@ -16,24 +17,30 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 
 @Service
 public class VisitService {
 
+    private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd MMM yyyy, HH:mm");
+
     private final VisitRepository visitRepository;
     private final PropertyRepository propertyRepository;
     private final LeadRepository leadRepository;
     private final ClientService clientService;
+    private final NotificationService notificationService;
 
     public VisitService(VisitRepository visitRepository,
                         PropertyRepository propertyRepository,
                         LeadRepository leadRepository,
-                        ClientService clientService) {
+                        ClientService clientService,
+                        NotificationService notificationService) {
         this.visitRepository = visitRepository;
         this.propertyRepository = propertyRepository;
         this.leadRepository = leadRepository;
         this.clientService = clientService;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -86,6 +93,8 @@ public class VisitService {
                 leadRepository.save(lead);
             }
         });
+
+        notifyParties(saved, "Visit booked");
         return saved;
     }
 
@@ -94,14 +103,18 @@ public class VisitService {
         Visit visit = findById(id, actor);
         visit.reschedule(start, end);
         checkConflicts(visit.getAgent(), visit.getProperty(), visit.getId(), start, end);
-        return visitRepository.save(visit);
+        Visit saved = visitRepository.save(visit);
+        notifyParties(saved, "Visit rescheduled");
+        return saved;
     }
 
     @Transactional
     public Visit cancel(Long id, User actor) {
         Visit visit = findById(id, actor);
         visit.cancel();
-        return visitRepository.save(visit);
+        Visit saved = visitRepository.save(visit);
+        notifyParties(saved, "Visit cancelled");
+        return saved;
     }
 
     @Transactional
@@ -109,6 +122,18 @@ public class VisitService {
         Visit visit = findById(id, actor);
         visit.complete();
         return visitRepository.save(visit);
+    }
+
+    private void notifyParties(Visit visit, String prefix) {
+        String text = prefix + ": " + visit.getProperty().getTitle()
+                + " with " + visit.getClient().getFullName()
+                + " on " + WHEN.format(visit.getStartTime());
+        User agent = visit.getAgent();
+        User owner = visit.getProperty().getAgent();
+        notificationService.publish(agent, NotificationType.VISIT, text, "/visits");
+        if (owner != null && owner.getId() != null && !owner.getId().equals(agent.getId())) {
+            notificationService.publish(owner, NotificationType.VISIT, text, "/visits");
+        }
     }
 
     private void checkConflicts(User agent, Property property, Long excludeId,

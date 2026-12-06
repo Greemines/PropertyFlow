@@ -1,10 +1,14 @@
 package com.propertyflow.propertyflow.service;
 
 import com.propertyflow.propertyflow.exception.ResourceNotFoundException;
+import com.propertyflow.propertyflow.model.Client;
+import com.propertyflow.propertyflow.model.NotificationType;
 import com.propertyflow.propertyflow.model.Property;
 import com.propertyflow.propertyflow.model.PropertyStatus;
 import com.propertyflow.propertyflow.model.PropertyType;
+import com.propertyflow.propertyflow.model.Role;
 import com.propertyflow.propertyflow.model.User;
+import com.propertyflow.propertyflow.repository.ClientRepository;
 import com.propertyflow.propertyflow.repository.PropertyRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -15,16 +19,27 @@ import java.util.List;
 public class PropertyService {
 
     private final PropertyRepository propertyRepository;
+    private final ClientRepository clientRepository;
+    private final MatchingService matchingService;
+    private final NotificationService notificationService;
 
-    public PropertyService(PropertyRepository propertyRepository) {
+    public PropertyService(PropertyRepository propertyRepository,
+                           ClientRepository clientRepository,
+                           MatchingService matchingService,
+                           NotificationService notificationService) {
         this.propertyRepository = propertyRepository;
+        this.clientRepository = clientRepository;
+        this.matchingService = matchingService;
+        this.notificationService = notificationService;
     }
 
     @Transactional
     public Property create(Property property, User agent) {
         property.setAgent(agent);
         property.validate();
-        return propertyRepository.save(property);
+        Property saved = propertyRepository.save(property);
+        alertMatchingClients(saved);
+        return saved;
     }
 
     @Transactional(readOnly = true)
@@ -98,6 +113,21 @@ public class PropertyService {
         Property property = findById(id);
         property.archive();
         return propertyRepository.save(property);
+    }
+
+    private void alertMatchingClients(Property property) {
+        Long propertyAgentId = property.getAgent().getId();
+        List<Client> clients = clientRepository.findAllByOrderByCreatedAtDesc();
+        for (Client client : matchingService.clientsMatching(property, clients)) {
+            User clientAgent = client.getAgent();
+            boolean admin = clientAgent.getRole() == Role.ADMIN;
+            boolean sameAgent = clientAgent.getId() != null && clientAgent.getId().equals(propertyAgentId);
+            if (admin || sameAgent) {
+                notificationService.publish(clientAgent, NotificationType.MATCH,
+                        "New match: " + property.getTitle() + " fits " + client.getFullName(),
+                        "/clients/" + client.getId() + "/matches");
+            }
+        }
     }
 
     private boolean contains(String value, String query) {

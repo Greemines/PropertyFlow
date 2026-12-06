@@ -45,6 +45,30 @@
         </div>
     </div>
 
+    <div class="dash-stats">
+        <div class="dash-card dash-stat">
+            <div class="dash-icon blue"><i class="bi bi-calendar-event"></i></div>
+            <div>
+                <div class="dash-label">Upcoming visits</div>
+                <div class="dash-value" th:text="${upcomingCount}">0</div>
+            </div>
+        </div>
+        <div class="dash-card dash-stat">
+            <div class="dash-icon gold"><i class="bi bi-bell"></i></div>
+            <div>
+                <div class="dash-label">Follow-ups due today</div>
+                <div class="dash-value" th:text="${dueTodayCount}">0</div>
+            </div>
+        </div>
+        <div class="dash-card dash-stat">
+            <div class="dash-icon red"><i class="bi bi-exclamation-triangle"></i></div>
+            <div>
+                <div class="dash-label">Overdue follow-ups</div>
+                <div class="dash-value" th:text="${overdueCount}">0</div>
+            </div>
+        </div>
+    </div>
+
     <div class="dash-grid">
         <div class="dash-card">
             <h2>Properties by status</h2>
@@ -106,6 +130,56 @@
             </div>
         </div>
     </div>
-</section>
-</body>
-</html>
+
+    <div class="dash-grid">
+        <div class="dash-card">
+            <h2>Upcoming visits</h2>
+
+            <div class="dash-empty" th:if="${#lists.isEmpty(upcomingRows)}">No upcoming visits.</div>
+
+            <table class="dash-table" th:unless="${#lists.isEmpty(upcomingRows)}">
+                <thead>
+                <tr>
+                    <th>When</th>
+                    <th>Property</th>
+                    <th>Client</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${upcomingRows}">
+                    <td th:text="${row.when()}">When</td>
+                    <td th:text="${row.property()}">Property</td>
+                    <td th:text="${row.client()}">Client</td>
+                </tr>
+                </tbody>
+            </table>
+
+            <div class="dash-quick">
+                <a class="btn btn-outline-secondary" th:href="@{/visits}">View all visits</a>
+            </div>
+        </div>
+
+        <div class="dash-card">
+            <h2>Follow-ups needing attention</h2>
+
+            <div class="dash-empty" th:if="${#lists.isEmpty(attentionRows)}">No follow-ups due.</div>
+
+            <table class="dash-table" th:unless="${#lists.isEmpty(attentionRows)}">
+                <thead>
+                <tr>
+                    <th>Client</th>
+                    <th>Due</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="row : ${attentionRows}">
+                    <td th:text="${row.client()}">Client</td>
+                    <td th:text="${row.due()}">Due</td>
+                    <td>
+                        <span class="badge rounded-pill"
+                              th:text="${row.overdue()} ? 'OVERDUE' : 'TODAY'"
+                              th:classappend="${row.overdue()} ? 'text-bg-danger' : 'text-bg-warning'">TODAY</span>
+                    </td>
+                </tr>
+                </tbody>

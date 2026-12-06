@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('New lead', 'leads', ~{::section})}">
+<head>
+    <meta charset="UTF-8">
+    <title>New lead</title>
+</head>
+<body>
+<section>
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h1 class="h3 fw-bold mb-1">New lead</h1>
+            <p class="text-muted mb-0">Every lead starts at the New stage.</p>
+        </div>
+        <a th:href="@{/leads}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to leads</a>
+    </div>
+
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+    <div class="alert alert-warning" th:if="${#lists.isEmpty(clients)}">
+        You have no clients yet. <a th:href="@{/clients/new}">Add a client</a> first.
+    </div>
+
+    <form th:action="@{/leads/new}" method="post" class="card card-body" style="max-width: 720px;"
+          th:unless="${#lists.isEmpty(clients)}">
+        <div class="mb-3">
+            <label class="form-label" for="clientId">Client</label>
+            <select class="form-select" id="clientId" name="clientId" required>
+                <option value="">Choose a client</option>
+                <option th:each="c : ${clients}"
+                        th:value="${c.id}"
+                        th:text="${c.fullName + ' (' + c.phone + ')'}"
+                        th:selected="${selectedClientId != null and selectedClientId == c.id}"></option>
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="followUpDate">Follow-up date (optional)</label>
+            <input type="date" class="form-control" id="followUpDate" name="followUpDate"
+                   th:value="${followUpDate}" th:min="${today}">
+        </div>
+        <div class="mb-4">
+            <label class="form-label" for="notes">Notes</label>
+            <textarea class="form-control" id="notes" name="notes" rows="3"
+                      placeholder="What did the client say?" th:text="${notes}"></textarea>
+        </div>
+        <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Create lead</button>
+            <a th:href="@{/leads}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+</section>
+</body>
+</html>

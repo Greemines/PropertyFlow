@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${heading} + ' | PropertyFlow'">Error | PropertyFlow</title>
+  <link rel="stylesheet" th:href="@{/css/app.css}">
+  <style>
+    body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; background: #f5f6fb; font-family: Inter, Arial, sans-serif; }
+    .pf-error { background: #ffffff; border-radius: 16px; padding: 48px 56px; max-width: 520px; text-align: center; box-shadow: 0 8px 30px rgba(15, 23, 42, 0.08); }
+    .pf-error-code { font-size: 64px; font-weight: 800; color: #0f1f4d; margin: 0; }
+    .pf-error h1 { font-size: 24px; margin: 8px 0 12px; color: #0f1f4d; }
+    .pf-error p { color: #4b5563; margin: 0 0 24px; line-height: 1.5; }
+    .pf-error a { display: inline-block; margin: 0 6px; padding: 10px 18px; border-radius: 10px; background: #0f1f4d; color: #ffffff; text-decoration: none; font-weight: 600; }
+    .pf-error a.pf-ghost { background: #eef0f6; color: #0f1f4d; }
+  </style>
+</head>
+<body>
+<div class="pf-error">
+  <p class="pf-error-code" th:text="${status}">404</p>
+  <h1 th:text="${heading}">Record not found</h1>
+  <p th:text="${message}">Message</p>
+  <a class="pf-ghost" href="javascript:history.back()">Go back</a>
+  <a th:href="@{/}">Dashboard</a>
+</div>
+</body>
+</html>

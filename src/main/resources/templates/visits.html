@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Visits', 'visits', ~{::section})}">
+<head>
+    <meta charset="UTF-8">
+    <title>Visits</title>
+</head>
+<body>
+<section>
+    <style>
+        .visit-pill {
+            display: inline-block;
+            border-radius: 999px;
+            padding: .4em .85em;
+            font-size: .72rem;
+            font-weight: 600;
+            letter-spacing: .03em;
+            white-space: nowrap;
+        }
+        .visit-scheduled { background: #e3ecff; color: #1f4fbf; }
+        .visit-completed { background: #e5f6ec; color: #12794a; }
+        .visit-cancelled { background: #eceef3; color: #5b6478; }
+        .visit-actions {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: flex-end;
+        }
+        .visit-actions form {
+            margin: 0;
+        }
+        .visit-resched summary {
+            list-style: none;
+            cursor: pointer;
+        }
+        .visit-resched summary::-webkit-details-marker {
+            display: none;
+        }
+        .visit-resched form {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 8px;
+            min-width: 220px;
+            text-align: left;
+        }
+    </style>
+
+    <div class="pf-page-head">
+        <div>
+            <h1>Visits</h1>
+            <p>Property viewings booked for your clients. Clashing slots are refused automatically.</p>
+        </div>
+        <a th:href="@{/visits/new}" class="btn btn-primary"><i class="bi bi-plus-lg me-1"></i>Book visit</a>
+    </div>
+
+    <div class="alert alert-success" th:if="${message}" th:text="${message}"></div>
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+    <div class="card">
+        <div class="pf-empty" th:if="${#lists.isEmpty(visits)}">
+            <i class="bi bi-calendar-event"></i>
+            No visits yet. Book the first one.
+        </div>
+
+        <div class="table-responsive" th:unless="${#lists.isEmpty(visits)}">
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>Property</th>
+                    <th>Client</th>
+                    <th>When</th>
+                    <th th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}">Agent</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="visit : ${visits}">
+                    <td>
+                        <div class="pf-title-cell" th:text="${visit.property.title}">Property</div>
+                        <div class="pf-sub" th:text="${visit.property.city}">city</div>
+                    </td>
+                    <td>
+                        <div th:text="${visit.client.fullName}">Client</div>
+                        <div class="pf-sub" th:text="${visit.client.phone}">phone</div>
+                    </td>
+                    <td>
+                        <div th:text="${#temporals.format(visit.startTime, 'dd MMM yyyy')}">date</div>
+                        <div class="pf-sub"
+                             th:text="${#temporals.format(visit.startTime, 'HH:mm')} + ' to ' + ${#temporals.format(visit.endTime, 'HH:mm')} + ' (' + ${visit.durationMinutes} + ' min)'">time</div>
+                    </td>
+                    <td th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}"
+                        th:text="${visit.agent.fullName}">agent</td>
+                    <td>
+                        <span class="visit-pill"
+                              th:classappend="'visit-' + ${visit.status.name().toLowerCase()}"
+                              th:text="${visit.status.label}">Scheduled</span>
+                    </td>
+                    <td>
+                        <div class="visit-actions">
+                            <a th:href="${visit.directionsUrl}" target="_blank" rel="noopener"
+                               class="btn btn-sm btn-soft"><i class="bi bi-signpost-2 me-1"></i>Directions</a>
+                            <th:block th:if="${visit.status.name() == 'SCHEDULED'}">
+                                <form th:action="@{/visits/{id}/complete(id=${visit.id})}" method="post">
+                                    <button type="submit" class="btn btn-sm btn-primary">Complete</button>
+                                </form>
+                                <form th:action="@{/visits/{id}/cancel(id=${visit.id})}" method="post">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                </form>
+                                <details class="visit-resched">
+                                    <summary class="btn btn-sm btn-soft">Reschedule</summary>
+                                    <form th:action="@{/visits/{id}/reschedule(id=${visit.id})}" method="post">
+                                        <input type="datetime-local" name="start" class="form-control form-control-sm"
+                                               th:min="${minStart}" required>
+                                        <input type="datetime-local" name="end" class="form-control form-control-sm"
+                                               th:min="${minStart}" required>
+                                        <button type="submit" class="btn btn-sm btn-primary">Save new time</button>
+                                    </form>
+                                </details>
+                            </th:block>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Client', 'clients', ~{::section})}">
+<head>
+    <meta charset="UTF-8">
+    <title>Client</title>
+</head>
+<body>
+<section>
+    <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+    <style>
+        .form-section {
+            background: #fff;
+            border: 1px solid var(--pf-border);
+            border-radius: 16px;
+            box-shadow: 0 1px 2px rgba(16, 24, 40, .04);
+            padding: 24px 26px;
+            margin-bottom: 20px;
+        }
+        .form-section h2 {
+            font-size: 1.05rem;
+            font-weight: 600;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .form-section h2 i {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: rgba(200, 162, 74, .16);
+            color: #9a7a25;
+            display: grid;
+            place-items: center;
+            font-size: 1rem;
+        }
+        #map {
+            height: 360px;
+            border-radius: 12px;
+            border: 1px solid var(--pf-border);
+            isolation: isolate;
+        }
+        .map-results {
+            list-style: none;
+            margin: 8px 0 0;
+            padding: 0;
+            border: 1px solid var(--pf-border);
+            border-radius: 12px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .map-results li {
+            padding: 10px 14px;
+            font-size: .88rem;
+            cursor: pointer;
+            border-bottom: 1px solid #f0f2f7;
+        }
+        .map-results li:last-child {
+            border-bottom: 0;
+        }
+        .map-results li:hover {
+            background: rgba(200, 162, 74, .12);
+        }
+        .map-message {
+            font-size: .85rem;
+            margin-top: 8px;
+        }
+    </style>
+
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h1 class="h3 fw-bold mb-1" th:text="${formTitle}">Add client</h1>
+            <p class="text-muted mb-0">Record what the client wants so we can match properties for them.</p>
+        </div>
+        <a th:href="@{/clients}" class="btn btn-outline-secondary"><i class="bi bi-arrow-left me-1"></i>Back to clients</a>
+    </div>
+
+    <div class="alert alert-danger" th:if="${error}" th:text="${error}"></div>
+
+    <form th:action="@{${formAction}}" th:object="${form}" method="post" novalidate>
+        <div class="form-section">
+            <h2><i class="bi bi-person"></i>Client details</h2>
+            <div class="row g-3">
+                <div class="col-md-6">
+                    <label class="form-label" for="fullName">Full name</label>
+                    <input type="text" class="form-control" th:field="*{fullName}"
+                           th:classappend="${#fields.hasErrors('fullName')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{fullName}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="phone">Phone</label>
+                    <input type="text" class="form-control" th:field="*{phone}" placeholder="03xx xxxxxxx"
+                           th:classappend="${#fields.hasErrors('phone')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{phone}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="email">Email (optional)</label>
+                    <input type="email" class="form-control" th:field="*{email}"
+                           th:classappend="${#fields.hasErrors('email')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{email}"></div>
+                </div>
+                <div class="col-md-6">
+                    <label class="form-label" for="budget">Budget (PKR)</label>
+                    <input type="number" class="form-control" th:field="*{budget}" placeholder="e.g. 15000000"
+                           th:classappend="${#fields.hasErrors('budget')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{budget}"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2><i class="bi bi-sliders"></i>What they are looking for</h2>
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label" for="preferredType">Property type</label>
+                    <select class="form-select" th:field="*{preferredType}">
+                        <option value="">Any type</option>
+                        <option th:each="t : ${types}" th:value="${t}" th:text="${t}"></option>
+                    </select>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="preferredCity">City</label>
+                    <input type="text" class="form-control" th:field="*{preferredCity}" placeholder="e.g. Islamabad">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="minArea">Minimum area</label>
+                    <input type="number" step="any" class="form-control" th:field="*{minArea}">
+                </div>
+                <div class="col-md-2">
+                    <label class="form-label" for="areaUnit">Unit</label>
+                    <select class="form-select" th:field="*{areaUnit}">
+                        <option th:each="u : ${units}" th:value="${u}" th:text="${u}"></option>
+                    </select>
+                </div>
+                <div class="col-12">
+                    <label class="form-label" for="notes">Notes</label>
+                    <textarea class="form-control" rows="3" th:field="*{notes}" placeholder="Anything else the client wants"></textarea>
+                    <div class="text-danger small" th:if="${#fields.hasErrors('notes')}" th:errors="*{notes}"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="form-section">
+            <h2><i class="bi bi-geo-alt"></i>Preferred spot (optional)</h2>
+            <p class="text-muted">Search a place, click the map to drop a pin, then set a radius to only match properties near it.</p>
+
+            <div class="mb-3">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="bi bi-search"></i></span>
+                    <input type="text" class="form-control" id="mapSearch" placeholder="e.g. Saddar, or DHA 3 Lahore" autocomplete="off">
+                    <button type="button" class="btn btn-primary" id="mapSearchBtn">Search</button>
+                </div>
+                <div class="map-message text-muted" id="mapMessage"></div>
+                <ul class="map-results" id="mapResults" hidden></ul>
+            </div>
+
+            <div id="map" class="mb-3"></div>
+
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label" for="preferredLatitude">Latitude</label>
+                    <input type="number" step="any" class="form-control" th:field="*{preferredLatitude}" readonly>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="preferredLongitude">Longitude</label>
+                    <input type="number" step="any" class="form-control" th:field="*{preferredLongitude}" readonly>
+                </div>
+                <div class="col-md-4">
+                    <label class="form-label" for="radiusKm">Radius (km)</label>
+                    <input type="number" step="any" class="form-control" th:field="*{radiusKm}" placeholder="Optional"
+                           th:classappend="${#fields.hasErrors('radiusKm')} ? 'is-invalid'">
+                    <div class="invalid-feedback" th:errors="*{radiusKm}"></div>
+                </div>
+            </div>
+            <button type="button" class="btn btn-soft btn-sm mt-3" id="clearPin"><i class="bi bi-x-circle me-1"></i>Clear pin</button>
+        </div>
+
+        <div class="d-flex gap-2 mb-4">
+            <button type="submit" class="btn btn-primary px-4"><i class="bi bi-check-lg me-1"></i>Save client</button>
+            <a th:href="@{/clients}" class="btn btn-outline-secondary">Cancel</a>
+        </div>
+    </form>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        var latInput = document.getElementById('preferredLatitude');
+        var lngInput = document.getElementById('preferredLongitude');
+        var radiusInput = document.getElementById('radiusKm');
+
+        var map = L.map('map').setView([33.6844, 73.0479], 11);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: 'OpenStreetMap contributors'
+        }).addTo(map);
+
+        var marker = null;
+        var circle = null;
+
+        function drawCircle() {
+            if (circle) {
+                map.removeLayer(circle);
+                circle = null;
+            }
+            var radius = parseFloat(radiusInput.value);
+            if (marker && radius > 0) {
+                circle = L.circle(marker.getLatLng(), { radius: radius * 1000, color: '#c8a24a' }).addTo(map);
+            }
+        }
+
+        function setPoint(lat, lng) {
+            if (marker) {
+                marker.setLatLng([lat, lng]);
+            } else {
+                marker = L.marker([lat, lng]).addTo(map);
+            }
+            latInput.value = lat.toFixed(6);
+            lngInput.value = lng.toFixed(6);
+            drawCircle();
+        }
+
+        map.on('click', function (e) {
+            setPoint(e.latlng.lat, e.latlng.lng);
+        });
+
+        radiusInput.addEventListener('input', drawCircle);
+
+        document.getElementById('clearPin').addEventListener('click', function () {
+            if (marker) {
+                map.removeLayer(marker);
+                marker = null;
+            }
+            latInput.value = '';
+            lngInput.value = '';
+            drawCircle();
+        });
+
+        if (latInput.value && lngInput.value) {
+            var startLat = parseFloat(latInput.value);
+            var startLng = parseFloat(lngInput.value);
+            setPoint(startLat, startLng);
+            map.setView([startLat, startLng], 13);
+        }
+
+        var searchInput = document.getElementById('mapSearch');
+        var searchButton = document.getElementById('mapSearchBtn');
+        var resultsList = document.getElementById('mapResults');
+        var messageBox = document.getElementById('mapMessage');
+
+        function goTo(place) {
+            var box = place.boundingbox;
+            var southWest = L.latLng(parseFloat(box[0]), parseFloat(box[2]));
+            var northEast = L.latLng(parseFloat(box[1]), parseFloat(box[3]));
+            map.fitBounds(L.latLngBounds(southWest, northEast), { maxZoom: 16 });
+        }
+
+        function showResults(places) {
+            resultsList.innerHTML = '';
+            if (places.length > 1) {
+                places.forEach(function (place) {
+                    var item = document.createElement('li');
+                    item.textContent = place.display_name;
+                    item.addEventListener('click', function () {
+                        goTo(place);
+                    });
+                    resultsList.appendChild(item);
+                });
+                resultsList.hidden = false;
+            } else {
+                resultsList.hidden = true;
+            }
+        }
+
+        function searchPlace() {
+            var query = searchInput.value.trim();
+            if (!query) {
+                return;
+            }
+            messageBox.className = 'map-message text-muted';
+            messageBox.textContent = 'Searching...';
+            resultsList.hidden = true;
+
+            var params = new URLSearchParams({
+                format: 'jsonv2',
+                limit: '5',
+                countrycodes: 'pk',
+                viewbox: '72.8,33.85,73.3,33.45',
+                q: query
+            });
+
+            fetch('https://nominatim.openstreetmap.org/search?' + params.toString(), {
+                headers: { 'Accept': 'application/json' }
+            })
+                .then(function (response) {
+                    return response.json();
+                })
+                .then(function (places) {
+                    if (!places.length) {
+                        messageBox.className = 'map-message text-danger';
+                        messageBox.textContent = 'Place not found. Try adding the city, e.g. Saddar Rawalpindi.';
+                        return;
+                    }
+                    messageBox.className = 'map-message text-success';
+                    messageBox.textContent = 'Showing: ' + places[0].display_name;
+                    goTo(places[0]);
+                    showResults(places);
+                })
+                .catch(function () {
+                    messageBox.className = 'map-message text-danger';
+                    messageBox.textContent = 'Search failed. Check your internet connection and try again.';
+                });
+        }
+
+        searchButton.addEventListener('click', searchPlace);
+        searchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                searchPlace();
+            }
+        });
+    </script>
+</section>
+</body>
+</html>

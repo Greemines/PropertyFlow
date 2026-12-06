@@ -109,7 +109,8 @@
         var listEl = document.getElementById('pfBellList');
         var readBtn = document.getElementById('pfBellRead');
         var unread = 0;
-        var polling = false;
+        var source = null;
+        var channel = window.BroadcastChannel ? new BroadcastChannel('pf-notifications') : null;
 
         function csrfHeaders() {
             var token = document.querySelector('meta[name="_csrf"]');
@@ -189,6 +190,19 @@
             }, 6000);
         }
 
+        function showNotification(n) {
+            setCount(unread + 1);
+            prepend(n);
+            toast(n);
+        }
+
+        function clearUnread() {
+            setCount(0);
+            listEl.querySelectorAll('.unread').forEach(function (el) {
+                el.classList.remove('unread');
+            });
+        }
+
         function load() {
             fetch('/api/notifications', { credentials: 'same-origin' })
                 .then(function (r) { return r.json(); })
@@ -200,32 +214,40 @@
                 .catch(function () {});
         }
 
-        function startPolling() {
-            if (polling) {
-                return;
-            }
-            polling = true;
-            setInterval(load, 15000);
-        }
-
         function startStream() {
             if (!window.EventSource) {
-                startPolling();
                 return;
             }
-            var source = new EventSource('/api/events/stream');
+            source = new EventSource('/api/events/stream');
             source.addEventListener('connected', function (e) {
                 setCount(parseInt(e.data, 10) || 0);
             });
             source.addEventListener('notification', function (e) {
                 var n = JSON.parse(e.data);
-                setCount(unread + 1);
-                prepend(n);
-                toast(n);
+                showNotification(n);
+                if (channel) {
+                    channel.postMessage({ type: 'notification', payload: n });
+                }
             });
-            source.onerror = function () {
-                if (source.readyState === 2) {
-                    startPolling();
+        }
+
+        function closeStream() {
+            if (source) {
+                source.close();
+                source = null;
+            }
+        }
+
+        if (channel) {
+            channel.onmessage = function (e) {
+                var message = e.data;
+                if (!message) {
+                    return;
+                }
+                if (message.type === 'notification') {
+                    showNotification(message.payload);
+                } else if (message.type === 'read') {
+                    clearUnread();
                 }
             };
         }
@@ -234,10 +256,10 @@
             var headers = csrfHeaders();
             fetch('/api/notifications/read', { method: 'POST', headers: headers, credentials: 'same-origin' })
                 .then(function () {
-                    setCount(0);
-                    listEl.querySelectorAll('.unread').forEach(function (el) {
-                        el.classList.remove('unread');
-                    });
+                    clearUnread();
+                    if (channel) {
+                        channel.postMessage({ type: 'read' });
+                    }
                 })
                 .catch(function () {});
         });
@@ -248,8 +270,18 @@
             }
         });
 
+        window.addEventListener('pagehide', closeStream);
+        window.addEventListener('beforeunload', closeStream);
+
         load();
-        startStream();
+        setInterval(load, 30000);
+
+        if (navigator.locks && channel) {
+            navigator.locks.request('pf-notification-stream', function () {
+                startStream();
+                return new Promise(function () {});
+            });
+        }
     })();
 </script>
 </body>

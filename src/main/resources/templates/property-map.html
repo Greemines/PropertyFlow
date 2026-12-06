@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Property map', 'properties', ~{::section})}">
+<head>
+    <meta charset="UTF-8">
+    <title>Property map</title>
+</head>
+<body>
+<section>
+    <link href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" rel="stylesheet">
+    <style>
+        #listingMap {
+            height: 460px;
+            border-radius: 12px;
+            border: 1px solid var(--pf-border);
+            isolation: isolate;
+            background: #eef1f7;
+        }
+        .pf-legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+            font-size: .85rem;
+            margin: 12px 0 0;
+        }
+        .pf-legend span {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .pf-dot {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .pf-prop-row {
+            cursor: pointer;
+        }
+        .pf-popup a {
+            font-weight: 600;
+        }
+    </style>
+
+    <div class="pf-page-head">
+        <div>
+            <h1>Property map</h1>
+            <p>See where your listings are. Click a marker or a row for details.</p>
+        </div>
+        <div class="d-flex gap-2">
+            <a th:href="@{/properties}" class="btn btn-soft"><i class="bi bi-list-ul me-1"></i> List view</a>
+            <a th:href="@{/properties/new}" class="btn btn-gold"><i class="bi bi-plus-lg me-1"></i> Add property</a>
+        </div>
+    </div>
+
+    <div class="alert alert-warning" id="mapNote" hidden></div>
+
+    <div class="card card-body mb-4">
+        <div id="listingMap"></div>
+        <div class="pf-legend">
+            <span><i class="pf-dot" style="background:#198754"></i>Available</span>
+            <span><i class="pf-dot" style="background:#e0a100"></i>Reserved</span>
+            <span><i class="pf-dot" style="background:#2f5bd1"></i>Sold</span>
+            <span><i class="pf-dot" style="background:#8a93a6"></i>Archived</span>
+        </div>
+    </div>
+
+    <div class="alert alert-info" th:if="${located lt #lists.size(properties)}">
+        Some properties have no map pin yet, so they appear only in the list below.
+    </div>
+
+    <div class="card">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle">
+                <thead>
+                <tr>
+                    <th>Property</th>
+                    <th>Type</th>
+                    <th>Location</th>
+                    <th class="text-end">Price (PKR)</th>
+                    <th>Status</th>
+                    <th>Agent</th>
+                    <th>Pin</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr class="pf-prop-row" th:each="p : ${properties}"
+                    th:attr="data-lat=${p.latitude},data-lng=${p.longitude},data-title=${p.title},data-status=${p.status},data-price=${#numbers.formatInteger(p.price, 0, 'COMMA')},data-type=${p.type},data-edit=@{/properties/{id}/edit(id=${p.id})}">
+                    <td class="pf-title-cell" th:text="${p.title}"></td>
+                    <td th:text="${p.type}"></td>
+                    <td>
+                        <div th:text="${p.city}"></div>
+                        <div class="pf-sub" th:text="${p.sector}"></div>
+                    </td>
+                    <td class="text-end fw-semibold" th:text="${#numbers.formatInteger(p.price, 0, 'COMMA')}"></td>
+                    <td>
+                        <span class="badge" th:text="${p.status}"
+                              th:classappend="${'pf-status-' + p.status.name().toLowerCase()}"></span>
+                    </td>
+                    <td th:text="${p.agent.fullName}"></td>
+                    <td>
+                        <span th:if="${p.latitude != null and p.longitude != null}" class="text-success">On map</span>
+                        <span th:unless="${p.latitude != null and p.longitude != null}" class="text-muted">No pin</span>
+                    </td>
+                </tr>
+                <tr th:if="${#lists.isEmpty(properties)}">
+                    <td colspan="7">
+                        <div class="pf-empty"><i class="bi bi-geo-alt"></i>No properties to show on the map.</div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script>
+        (function () {
+            var note = document.getElementById('mapNote');
+
+            function warn(text) {
+                note.textContent = text;
+                note.hidden = false;
+            }
+
+            if (typeof L === 'undefined') {
+                warn('The map could not be loaded. The property list below is still available.');
+                return;
+            }
+
+            var colors = {
+                AVAILABLE: '#198754',
+                RESERVED: '#e0a100',
+                SOLD: '#2f5bd1',
+                ARCHIVED: '#8a93a6'
+            };
+
+            var map = L.map('listingMap').setView([33.6844, 73.0479], 11);
+            var tilesFailed = false;
+            var layer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 19,
+                attribution: 'OpenStreetMap contributors'
+            });
+            layer.on('tileerror', function () {
+                if (!tilesFailed) {
+                    tilesFailed = true;
+                    warn('Map tiles could not be loaded. The property list below still works.');
+                }
+            });
+            layer.addTo(map);
+
+            function popupFor(row) {
+                var box = document.createElement('div');
+                box.className = 'pf-popup';
+                var title = document.createElement('strong');
+                title.textContent = row.getAttribute('data-title');
+                var line1 = document.createElement('div');
+                line1.textContent = row.getAttribute('data-type') + ' - ' + row.getAttribute('data-status');
+                var line2 = document.createElement('div');
+                line2.textContent = 'PKR ' + row.getAttribute('data-price');
+                var link = document.createElement('a');
+                link.href = row.getAttribute('data-edit');
+                link.textContent = 'Edit property';
+                box.appendChild(title);
+                box.appendChild(line1);
+                box.appendChild(line2);
+                box.appendChild(link);
+                return box;
+            }
+
+            var markers = [];
+            var rows = document.querySelectorAll('.pf-prop-row');
+            Array.prototype.forEach.call(rows, function (row) {
+                var lat = parseFloat(row.getAttribute('data-lat'));
+                var lng = parseFloat(row.getAttribute('data-lng'));
+                if (isNaN(lat)) {
+                    return;
+                }
+                if (isNaN(lng)) {
+                    return;
+                }
+                var color = colors[row.getAttribute('data-status')] || '#8a93a6';
+                var marker = L.circleMarker([lat, lng], {
+                    radius: 10,
+                    color: '#ffffff',
+                    weight: 2,
+                    fillColor: color,
+                    fillOpacity: 0.95
+                }).addTo(map);
+                marker.bindPopup(popupFor(row));
+                markers.push(marker);
+                row.addEventListener('click', function (event) {
+                    if (event.target.closest('a')) {
+                        return;
+                    }
+                    map.setView([lat, lng], 15);
+                    marker.openPopup();
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+            });
+
+            if (markers.length > 0) {
+                map.fitBounds(L.featureGroup(markers).getBounds().pad(0.2), { maxZoom: 15 });
+            }
+        })();
+    </script>
+</section>
+</body>
+</html>

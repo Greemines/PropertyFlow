@@ -64,6 +64,10 @@
            th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}">
             <i class="bi bi-people"></i> Agents
         </a>
+        <a th:href="@{/admin/commission}" th:classappend="${active == 'commission'} ? 'active'"
+           th:if="${currentUser != null and currentUser.role.name() == 'ADMIN'}">
+            <i class="bi bi-percent"></i> Commission
+        </a>
     </nav>
 
     <div class="pf-user">

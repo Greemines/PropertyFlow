@@ -24,7 +24,10 @@
             <h1>Properties</h1>
             <p>Browse, filter and manage every listing in your agency.</p>
         </div>
-        <a th:href="@{/properties/new}" class="btn btn-gold"><i class="bi bi-plus-lg me-1"></i> Add property</a>
+        <div class="d-flex gap-2">
+            <a th:href="@{/properties/map}" class="btn btn-soft"><i class="bi bi-map me-1"></i> Map view</a>
+            <a th:href="@{/properties/new}" class="btn btn-gold"><i class="bi bi-plus-lg me-1"></i> Add property</a>
+        </div>
     </div>
 
     <div class="alert alert-success" th:if="${param.created != null}">Property saved successfully.</div>

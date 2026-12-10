@@ -8,8 +8,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class CommissionCalculator {
 
-    private final CommissionRates rates;
-    private final double agentSharePercent;
+    private volatile CommissionRates rates;
+    private volatile double agentSharePercent;
 
     public CommissionCalculator(@Value("${app.commission.residential:2.0}") double residentialRate,
                                 @Value("${app.commission.commercial:2.5}") double commercialRate,
@@ -17,6 +17,19 @@ public class CommissionCalculator {
                                 @Value("${app.commission.agent-share:50.0}") double agentSharePercent) {
         this.rates = new CommissionRates(residentialRate, commercialRate, plotRate);
         this.agentSharePercent = agentSharePercent;
+    }
+
+    public void apply(double residentialRate, double commercialRate, double plotRate, double agentSharePercent) {
+        this.rates = new CommissionRates(residentialRate, commercialRate, plotRate);
+        this.agentSharePercent = agentSharePercent;
+    }
+
+    public CommissionRates getRates() {
+        return rates;
+    }
+
+    public double getAgentSharePercent() {
+        return agentSharePercent;
     }
 
     public long totalFor(Property property, long salePrice) {

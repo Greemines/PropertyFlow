@@ -21,7 +21,13 @@ Course: Software Construction (SEL-311)
 | 4 | 2026-12-05 | Client matching (BR7), error pages, notifications API with live bell (SSE), visit notifications, follow-up reminders, match alerts, REST APIs and dashboard numbers | Minahil | Unknown record URLs showed a Whitelabel error page instead of a clear message | Unit tests | 3cd036a, 09fbeee, 954b3c5 |
 | 4 | 2026-12-05 | Unit tests for MatchingService, LeadStage and VisitService (17 tests) | Minahil | Mockito UnfinishedStubbingException and a null status in the Visit constructor | Pull request review | 1c8aa76, 0314a89 |
 | 4 | 2026-12-06 | Pull request 7 reviewed and merged; fixed a 500 error caused by an exhausted database connection pool; shared one live stream across browser tabs; property edit with agent ownership checks (BR6) | Javeria | Many open tabs held database connections, so saving failed, and Chrome allows only 6 connections per host | Map view and commission settings | bedcc0b, c5e6cda, 18f3b20 |
-| 5 | 2026-12-09 | Manual test 8 passed: an overlapping visit on the same property by a second agent is refused with the clashing slot named | Minahil | My local branch was 25 commits behind main, so I switched to main and pulled | Bug log, DealService and AreaConverter tests | - |
+| 5 | 2026-12-06 | Property map view with a fallback message when a property has no pin | Javeria | None | Commission settings | 48bc943 |
+| 5 | 2026-12-09 | Manual test 8 passed: an overlapping visit on the same property by a second agent is refused with the clashing slot named | Minahil | My local branch was 25 commits behind main, so I switched to main and pulled | Bug log, DealService and AreaConverter tests | f7b5a7d |
+| 5 | 2026-12-09 | Bug log with nine real faults found and fixed during development | Minahil | Remembering the exact cause of older bugs | Commission settings | 8d9d4f4 |
+| 5 | 2026-12-10 | Admin commission settings: model, service, controller and page for the agent and agency split and the marla size (BR5, BR8) | Javeria | None | API endpoints | a23ebf5, 9715385 |
+| 5 | 2026-12-10 | REST endpoints for the map and for deal approval, and README with setup steps, business rules and API list | Javeria | None | Unit tests and manual tests | 80ff2a2, 0ee517e |
+| 5 | 2026-12-13 | Unit tests for DealService (6 tests) and AreaConverter (11 tests) in pull request 14 | Minahil | The test files were not committed at first, and the push was rejected after a commit message edit; resolved by choosing merge, not rebase | Manual tests | PR 14 |
+| 5 | 2026-12-13 | Manual tests 7, 8, 9, 10, 14, 15, 16 and 17 passed with screenshots: visit overlap, sold property, lead stage order, 403 on another agent's lead, empty matches and record not found | Minahil | Test 9 needed a Sold property, but the edit form has no status field, so a deal was created and approved to make one | Low-fidelity screens and diagrams | - |
 
 ## Notes
 

@@ -4,7 +4,7 @@ Team: Javeria Lodhi and Minahil Khurshid Chaudhry
 
 Course: Software Construction (SEL-311)
 
-Nine real faults found while building and testing PropertyFlow. Each row records what happened, the cause, how it was found, the fix and the commit.
+Eleven real faults found while building and testing PropertyFlow. Each row records what happened, the cause, how it was found, the fix and the commit.
 
 | # | What happened | Cause | How we found it | Fix | Commit |
 |---|---------------|-------|-----------------|-----|--------|
@@ -17,3 +17,5 @@ Nine real faults found while building and testing PropertyFlow. Each row records
 | 7 | VisitService tests failed with UnfinishedStubbingException and then a NullPointerException | A stubbing call was nested inside another thenReturn, and the Visit constructor reads property.getStatus(), which was null on the mock | Test run output in IntelliJ | Created the visit in a variable before stubbing, and stubbed getStatus() on the mocked property | 0314a89 |
 | 8 | Saving a client or a property returned "Database problem" (HTTP 500) | Every live notification stream kept a database connection open, so the pool of 10 connections ran out | Console showed a HikariPool exhausted error | Set connection handling to release after the transaction and raised the pool to 20 | c5e6cda |
 | 9 | Several browser tabs stayed on "Loading..." | Each tab opened its own live stream and Chrome allows only 6 connections per host | Opened 6 or more tabs at once and watched the Network tab | One tab keeps the stream and shares messages with the others through BroadcastChannel; polling every 30 seconds as a fallback | c5e6cda |
+| 10 | Scrolling the mouse wheel over a selected number field (price, area) silently changed its value | Browsers treat the wheel as an up or down step on a focused number input, and the script folder was first created inside static/css, so the first fix never loaded | Manual testing of the add property form (tests 5 and 6) | Added number-guard.js that blocks the wheel on a focused number field, loaded from the shared layout, and moved it to static/js | "Add script that stops scrolling from changing number fields", "Load the number field scroll guard on every page", "Move number field guard script to static/js" |
+| 11 | An agent who opened /admin/commission saw a plain Whitelabel 403 page | Spring Security rejects the request before Spring MVC runs, so the global exception handler never saw it | Logging in as an agent and opening an admin address while testing role access | Added an access denied page and set it as the Spring Security access denied page | "Add access denied page controller", "Show the access denied page for agents on admin URLs" |

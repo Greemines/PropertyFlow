@@ -233,6 +233,22 @@
                     channel.postMessage({ type: 'notification', payload: n });
                 }
             });
+            source.addEventListener('property-status', function (e) {
+                var p = JSON.parse(e.data);
+                applyPropertyStatus(p);
+                if (channel) {
+                    channel.postMessage({ type: 'property-status', payload: p });
+                }
+            });
+        }
+
+        function applyPropertyStatus() {
+            var path = window.location.pathname;
+            if (path === '/properties' || path === '/properties/map') {
+                setTimeout(function () {
+                    window.location.reload();
+                }, 300);
+            }
         }
 
         function closeStream() {
@@ -252,6 +268,8 @@
                     showNotification(message.payload);
                 } else if (message.type === 'read') {
                     clearUnread();
+                } else if (message.type === 'property-status') {
+                    applyPropertyStatus(message.payload);
                 }
             };
         }
@@ -288,5 +306,6 @@
         }
     })();
 </script>
+<script th:src="@{/js/number-guard.js}"></script>
 </body>
 </html>

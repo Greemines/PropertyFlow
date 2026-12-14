@@ -33,6 +33,7 @@ public class SecurityConfig {
                             response.sendRedirect(target);
                         })
                         .permitAll())
+                .exceptionHandling(ex -> ex.accessDeniedPage("/access-denied"))
                 .logout(logout -> logout
                         .logoutSuccessUrl("/login?logout")
                         .permitAll());

@@ -4,7 +4,7 @@ Team: Javeria Lodhi and Minahil Khurshid Chaudhry
 
 Course: Software Construction (SEL-311)
 
-Nine real faults found while building and testing PropertyFlow. Each row records what happened, the cause, how it was found, the fix and the commit.
+Twelve real faults found while building and testing PropertyFlow. Each row records what happened, the cause, how it was found, the fix and the commit.
 
 | # | What happened | Cause | How we found it | Fix | Commit |
 |---|---------------|-------|-----------------|-----|--------|
@@ -17,3 +17,6 @@ Nine real faults found while building and testing PropertyFlow. Each row records
 | 7 | VisitService tests failed with UnfinishedStubbingException and then a NullPointerException | A stubbing call was nested inside another thenReturn, and the Visit constructor reads property.getStatus(), which was null on the mock | Test run output in IntelliJ | Created the visit in a variable before stubbing, and stubbed getStatus() on the mocked property | 0314a89 |
 | 8 | Saving a client or a property returned "Database problem" (HTTP 500) | Every live notification stream kept a database connection open, so the pool of 10 connections ran out | Console showed a HikariPool exhausted error | Set connection handling to release after the transaction and raised the pool to 20 | c5e6cda |
 | 9 | Several browser tabs stayed on "Loading..." | Each tab opened its own live stream and Chrome allows only 6 connections per host | Opened 6 or more tabs at once and watched the Network tab | One tab keeps the stream and shares messages with the others through BroadcastChannel; polling every 30 seconds as a fallback | c5e6cda |
+| 10 | Scrolling the mouse wheel over a focused price or area field silently changed the typed value | Browsers step a focused number input when the wheel is used over it | Manual validation tests on the add property form | Added number-guard.js, which removes focus from a number field on wheel, and loaded it from the shared layout | branch fix/number-input-scroll |
+| 11 | An agent who opened /admin/commission saw a plain Whitelabel 403 error page | Spring Security refused the request, but no access denied page was configured | Manual test 14, logged in as an agent and typing an admin address | Added AccessDeniedController and set accessDeniedPage("/access-denied") in SecurityConfig | Add access denied page controller; Show the access denied page for agents on admin URLs |
+| 12 | After a deal was recorded, other open Properties pages kept showing the old status until they were refreshed by hand | The server never sent the new property status to the other open pages, only a personal notification | Manual test 11 with two browser windows open at once | Added a property-status event on the live stream, sent after commit from DealService create, approve and reject, and made the layout reload the Properties pages when it arrives | Add property status broadcast to the live stream; Announce property status changes when deals change; Reload property pages when a property status changes |

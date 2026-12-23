@@ -7,6 +7,8 @@ import com.propertyflow.propertyflow.model.User;
 import com.propertyflow.propertyflow.repository.NotificationRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
@@ -71,6 +73,32 @@ public class NotificationService {
     public void markAllRead(User user) {
         for (Notification notification : notificationRepository.findByUserAndReadFalse(user)) {
             notification.markRead();
+        }
+    }
+
+    public void broadcastPropertyStatus(Long propertyId, String status) {
+        Map<String, Object> payload = Map.of("id", propertyId, "status", status);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    pushToEveryone("property-status", payload);
+                }
+            });
+        } else {
+            pushToEveryone("property-status", payload);
+        }
+    }
+
+    private void pushToEveryone(String eventName, Object payload) {
+        for (List<SseEmitter> userEmitters : emitters.values()) {
+            for (SseEmitter emitter : userEmitters) {
+                try {
+                    emitter.send(SseEmitter.event().name(eventName).data(payload));
+                } catch (IOException | IllegalStateException e) {
+                    userEmitters.remove(emitter);
+                }
+            }
         }
     }
 

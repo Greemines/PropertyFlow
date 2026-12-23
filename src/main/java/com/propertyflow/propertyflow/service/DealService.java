@@ -6,6 +6,7 @@ import com.propertyflow.propertyflow.model.Property;
 import com.propertyflow.propertyflow.model.User;
 import com.propertyflow.propertyflow.repository.DealRepository;
 import com.propertyflow.propertyflow.repository.PropertyRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,6 +18,9 @@ public class DealService {
     private final DealRepository dealRepository;
     private final PropertyRepository propertyRepository;
     private final CommissionCalculator commissionCalculator;
+
+    @Autowired(required = false)
+    private NotificationService notificationService;
 
     public DealService(DealRepository dealRepository,
                        PropertyRepository propertyRepository,
@@ -50,6 +54,7 @@ public class DealService {
         deal.setAgencyShare(commissionCalculator.agencyShare(total));
 
         propertyRepository.save(property);
+        announce(property);
         return dealRepository.save(deal);
     }
 
@@ -74,6 +79,7 @@ public class DealService {
         Deal deal = findById(id);
         deal.approve();
         propertyRepository.save(deal.getProperty());
+        announce(deal.getProperty());
         return dealRepository.save(deal);
     }
 
@@ -82,6 +88,13 @@ public class DealService {
         Deal deal = findById(id);
         deal.reject();
         propertyRepository.save(deal.getProperty());
+        announce(deal.getProperty());
         return dealRepository.save(deal);
+    }
+
+    private void announce(Property property) {
+        if (notificationService != null) {
+            notificationService.broadcastPropertyStatus(property.getId(), property.getStatus().name());
+        }
     }
 }
